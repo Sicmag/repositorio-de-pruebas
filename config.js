@@ -4,13 +4,15 @@
 
 window.CONFIG = {
   // SUPABASE (este HTML todavía no realiza consultas a Supabase)
-  SUPABASE_URL: "https://TU-PROYECTO.supabase.co",
-  SUPABASE_ANON_KEY: "REEMPLAZA_CON_TU_SUPABASE_ANON_KEY",
+ // ============ SUPABASE ============
+  SUPABASE_URL: "https://qoyfgxqsswlzpiriidwy.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWZneHFzc3dsenBpcmlpZHd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzMzUzMTIsImV4cCI6MjEwNjkxMTMxMn0.Ml2Qpfd3ct6du_QdV5CfSFvHCAuIil0xo8r84wEPHiw",
 
-  // API KEYS: usa claves NUEVAS, no las que publicaste en el chat.
-  GEMINI_API_KEY: "",
-  GROQ_API_KEY: "REEMPLAZA_CON_TU_CLAVE_GROQ",
-  ELEVENLABS_API_KEY: "REEMPLAZA_CON_TU_CLAVE_ELEVENLABS",
+  // ============ API KEYS ============
+  GEMINI_API_KEY: "AQ.Ab8RN6JmubjqgApHOaHJfmSz4x13IdgG7keieh7mJ3D4m_MmfA",
+  GROQ_API_KEY: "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",
+  ELEVENLABS_API_KEY: "sk_0e9bd3b999b10008cfdcdf487a396ceff8cbec758cb6fd7a",
+
 
   // GEMINI (reservado; Luci usa Groq actualmente)
   MODELO_GEMINI: "gemini-3.5-flash-lite",
