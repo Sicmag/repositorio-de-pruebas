@@ -329,28 +329,27 @@ body {
 
 </div>
 
+<script src="config.js"></script>
 <script>
 // ==========================================
-// CONFIGURACIÓN GROQ
-// ==========================================
+ // CONFIGURACIÓN CENTRAL (config.js)
+ // ==========================================
 
-// Pega aquí tu clave de Groq.
-const GROQ_API_KEY = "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";
+ // config.js debe cargarse antes de este archivo.
+ if (!window.CONFIG) {
+   throw new Error("No se encontró CONFIG. Verifica que config.js esté junto a index.html y se cargue antes de app.js.");
+ }
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "openai/gpt-oss-120b";
+ const GROQ_API_KEY = CONFIG.GROQ_API_KEY;
+ const GROQ_URL = CONFIG.URL_GROQ;
+ const GROQ_MODEL = CONFIG.MODELO_GROQ;
 
-// ==========================================
-// CONFIGURACIÓN ELEVENLABS + SUPABASE
-// ==========================================
+ const ELEVENLABS_API_KEY = CONFIG.ELEVENLABS_API_KEY;
+ const ELEVENLABS_VOICE_ID = CONFIG.ELEVENLABS_VOICE_ID;
+ const ELEVENLABS_MODEL = CONFIG.ELEVENLABS_MODEL;
 
-// Pega aquí tu clave de ElevenLabs.
-const ELEVENLABS_API_KEY = "16cdfb0c6a34b648495e9f1e46a15d82079155104af48c4b209922b410765e50";
-
-// Voz predefinida (Sarah): funciona con el plan gratuito.
-// Voz de la librería (requiere plan de pago): "ZqvIIuD5aI9JFejebHiH"
-const ELEVENLABS_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
-const ELEVENLABS_MODEL = "eleven_multilingual_v2";
+ const ELEVENLABS_URL =
+   `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`;
 
 const ELEVENLABS_URL =
   `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`;
