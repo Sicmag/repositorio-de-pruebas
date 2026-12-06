@@ -354,9 +354,9 @@ body {
    throw new Error("No se encontró CONFIG. Verifica que config.js esté junto a index.html y se cargue antes de app.js.");
  }
 
- const GROQ_API_KEY = CONFIG.GROQ_API_KEY;
- const GROQ_URL = CONFIG.URL_GROQ;
- const GROQ_MODEL = CONFIG.MODELO_GROQ;
+ const GEMINI_API_KEY = CONFIG.GEMINI_API_KEY;
+ const GEMINI_URL = CONFIG.URL_GEMINI;
+ const GEMINI_MODEL = CONFIG.MODELO_GEMINI;
 
  const ELEVENLABS_API_KEY = CONFIG.ELEVENLABS_API_KEY;
  const ELEVENLABS_VOICE_ID = CONFIG.ELEVENLABS_VOICE_ID;
@@ -607,74 +607,79 @@ ${FINNEX_INFO}
 }
 
 // ==========================================
-// GROQ
+// GEMINI - MOTOR DE INTELIGENCIA
 // ==========================================
 
-async function preguntarGroq(pregunta) {
+async function preguntarGemini(pregunta) {
 
-  if (
-    !GROQ_API_KEY ||
-    (GROQ_API_KEY.includes("PEGA_AQUI") || GROQ_API_KEY.includes("REEMPLAZA"))
-  ) {
-    throw new Error("Debes colocar tu clave de Groq en el código.");
+  if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("REEMPLAZA") || GEMINI_API_KEY.includes("PEGA_AQUI")) {
+    throw new Error("Falta configurar GEMINI_API_KEY en config.js. Crea una clave en Google AI Studio y pégala allí.");
   }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
 
   try {
+    const mensajes = crearMensajes(pregunta);
+    const system = mensajes.find(m => m.role === "system")?.content || "Eres Luci, asistente de FINNEX.";
+    const contents = mensajes
+      .filter(m => m.role !== "system")
+      .map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }]
+      }));
 
-    const response = await fetch(GROQ_URL, {
+    const response = await fetch(`${GEMINI_URL}${GEMINI_MODEL}:generateContent`, {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${GROQ_API_KEY}`
+        "x-goog-api-key": GEMINI_API_KEY
       },
-
       body: JSON.stringify({
-        model: GROQ_MODEL,
-        messages: crearMensajes(pregunta),
-        temperature: 0.3,
-        reasoning_effort: "low",
-        max_completion_tokens: 1024
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 1024
+        }
       }),
-
       signal: controller.signal
     });
 
-    const data = await response.json();
-
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(
-        data?.error?.message || `Groq HTTP ${response.status}`
-      );
+      const detail = data?.error?.message || `HTTP ${response.status}`;
+      if (response.status === 400 || response.status === 401 || response.status === 403) {
+        throw new Error(`Gemini rechazó la solicitud (${response.status}): ${detail}. Verifica que la clave sea de Google AI Studio y que Gemini API esté habilitada.`);
+      }
+      if (response.status === 429) {
+        throw new Error("Gemini alcanzó el límite de solicitudes. Espera un momento e inténtalo de nuevo.");
+      }
+      throw new Error(`Error de Gemini (${response.status}): ${detail}`);
     }
 
-    const respuesta =
-      data?.choices?.[0]?.message?.content?.trim();
+    const respuesta = data?.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("\n")
+      .trim();
 
     if (!respuesta) {
-      throw new Error("Groq devolvió una respuesta vacía.");
+      const motivo = data?.promptFeedback?.blockReason;
+      throw new Error(motivo ? `Gemini no generó respuesta: ${motivo}` : "Gemini devolvió una respuesta vacía.");
     }
 
     history.push(
       { role: "user", content: pregunta },
       { role: "assistant", content: respuesta }
     );
-
     history = history.slice(-12);
-
     return respuesta;
 
   } catch (error) {
-
     if (error.name === "AbortError") {
-      throw new Error("Groq tardó demasiado en responder.");
+      throw new Error("Gemini tardó más de 30 segundos en responder. Inténtalo de nuevo.");
     }
-
     throw error;
-
   } finally {
     clearTimeout(timeout);
   }
@@ -914,7 +919,7 @@ async function procesarPregunta(pregunta) {
     voiceText.classList.remove("error");
     voiceText.textContent = "Luci está pensando...";
 
-    const respuesta = await preguntarGroq(pregunta);
+    const respuesta = await preguntarGemini(pregunta);
 
     voiceText.textContent = respuesta;
 
