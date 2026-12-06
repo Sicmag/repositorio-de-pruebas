@@ -6,7 +6,7 @@ window.CONFIG = {
   GEMINI_API_KEY: "AQ.Ab8RN6IxK1KGsvZPNPZSUNsDpG3VBnlCEVYB7mdIEVvkidsuCg",
   ELEVENLABS_API_KEY: "sk_0e9bd3b999b10008cfdcdf487a396ceff8cbec758cb6fd7a",
 
-  MODELO_GEMINI: "gemini-3.8-flash",
+  MODELO_GEMINI: "gemini-3.6-flash",
   URL_GEMINI: "https://generativelanguage.googleapis.com/v1beta/models/",
 
   ELEVENLABS_VOICE_ID: "EXAVITQu4vr4xnSDxMaL",
