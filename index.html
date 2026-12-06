@@ -233,6 +233,15 @@ body {
   border-top: 1px solid #edf1f4;
 }
 
+
+.input-controls { width: 100%; max-width: 390px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.text-entry { width: 100%; display: flex; gap: 8px; }
+.text-entry input { min-width: 0; flex: 1; border: 1px solid #dce6ec; border-radius: 16px; padding: 14px 16px; font: inherit; font-size: 14px; outline: none; }
+.text-entry input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(19,185,154,.12); }
+.text-entry button { width: 48px; border: 0; border-radius: 14px; background: var(--navy); color: white; font-size: 22px; cursor: pointer; }
+.text-entry button:disabled { opacity: .5; cursor: not-allowed; }
+.controls-hint { color: #8293a1; font-size: 11px; text-align: center; }
+
 .mic-button {
   width: 82px;
   height: 82px;
@@ -320,9 +329,14 @@ body {
   </main>
 
   <div class="controls">
-    <button class="mic-button" id="micBtn" aria-label="Hablar con Luci">
-      🎙
-    </button>
+    <div class="input-controls">
+      <div class="text-entry">
+        <input id="questionInput" type="text" placeholder="Escribe tu pregunta..." autocomplete="off" aria-label="Escribe tu pregunta">
+        <button id="sendBtn" type="button" aria-label="Enviar pregunta">➤</button>
+      </div>
+      <button class="mic-button" id="micBtn" type="button" aria-label="Hablar con Luci" title="Hablar con Luci">🎙</button>
+      <div class="controls-hint">Escribe tu pregunta o presiona el micrófono para hablar</div>
+    </div>
   </div>
 
   <footer class="footer">FINNEX BANKING ECOSYSTEM</footer>
@@ -351,9 +365,6 @@ body {
  const ELEVENLABS_URL =
    `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`;
 
-const ELEVENLABS_URL =
-  `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`;
-
 // ==========================================
 // ELEMENTOS Y ESTADO
 // ==========================================
@@ -361,6 +372,8 @@ const ELEVENLABS_URL =
 const $ = id => document.getElementById(id);
 
 const micBtn = $("micBtn");
+const questionInput = $("questionInput");
+const sendBtn = $("sendBtn");
 const voiceText = $("voiceText");
 const robot = $("voiceRobot");
 
@@ -601,7 +614,7 @@ async function preguntarGroq(pregunta) {
 
   if (
     !GROQ_API_KEY ||
-    GROQ_API_KEY.includes("PEGA_AQUI")
+    (GROQ_API_KEY.includes("PEGA_AQUI") || GROQ_API_KEY.includes("REEMPLAZA"))
   ) {
     throw new Error("Debes colocar tu clave de Groq en el código.");
   }
@@ -679,7 +692,7 @@ async function generarAudio(texto) {
 
   if (
     !ELEVENLABS_API_KEY ||
-    ELEVENLABS_API_KEY === "PEGA_AQUI_TU_CLAVE_ELEVENLABS"
+    (ELEVENLABS_API_KEY === "PEGA_AQUI_TU_CLAVE_ELEVENLABS" || ELEVENLABS_API_KEY.includes("REEMPLAZA"))
   ) {
     throw new Error("Falta configurar la clave de ElevenLabs.");
   }
@@ -894,6 +907,7 @@ async function procesarPregunta(pregunta) {
 
   isBusy = true;
   micBtn.disabled = true;
+    sendBtn.disabled = true;
 
   try {
 
@@ -917,6 +931,7 @@ async function procesarPregunta(pregunta) {
 
     isBusy = false;
     micBtn.disabled = false;
+    sendBtn.disabled = false;
 
   }
 }
@@ -935,29 +950,20 @@ function resetEscucha() {
 }
 
 function iniciarEscucha() {
-
   if (isListening || isBusy) return;
 
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    voiceText.textContent =
-      "Tu navegador no admite reconocimiento de voz. Utiliza Chrome o Edge.";
+    voiceText.textContent = "Este navegador no permite dictado por voz. Escribe tu pregunta o usa Chrome/Edge actualizado.";
     voiceText.classList.add("error");
+    questionInput.focus();
     return;
   }
 
-  if (
-    window.speechSynthesis &&
-    window.speechSynthesis.speaking
-  ) {
-    window.speechSynthesis.cancel();
-  }
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  if (audioActual) { audioActual.pause(); audioActual = null; }
 
   recognition = new SpeechRecognition();
-
   recognition.lang = "es-CO";
   recognition.continuous = false;
   recognition.interimResults = false;
@@ -966,88 +972,70 @@ function iniciarEscucha() {
   let huboResultado = false;
 
   recognition.onstart = () => {
-
     isListening = true;
-
     micBtn.classList.add("listening");
     robot.classList.add("listening");
-
     voiceText.classList.remove("error");
-    voiceText.textContent = "Te estoy escuchando...";
-
+    voiceText.textContent = "Te estoy escuchando... Habla ahora.";
   };
 
   recognition.onresult = event => {
-
     huboResultado = true;
-
-    const pregunta =
-      event.results[0][0].transcript.trim();
-
+    const pregunta = event.results?.[0]?.[0]?.transcript?.trim() || "";
     resetEscucha();
-
     if (!pregunta) {
-      voiceText.textContent = "No pude entenderte. Intenta otra vez.";
+      voiceText.textContent = "No pude entenderte. Intenta otra vez o escribe tu pregunta.";
       return;
     }
-
+    questionInput.value = pregunta;
     procesarPregunta(pregunta);
-
   };
 
   recognition.onerror = event => {
-
     const errors = {
-      "not-allowed": "Permite el acceso al micrófono en el navegador.",
-      "no-speech": "No te escuché. Intenta nuevamente.",
+      "not-allowed": "No hay permiso para usar el micrófono. Actívalo en los permisos del sitio.",
+      "service-not-allowed": "El navegador bloqueó el reconocimiento de voz.",
+      "no-speech": "No detecté voz. Inténtalo de nuevo.",
       "audio-capture": "No se encontró un micrófono disponible.",
-      "network": "Error de red al reconocer tu voz.",
+      "network": "Falló la conexión del reconocimiento de voz. Puedes escribir tu pregunta.",
       "aborted": "Se canceló la escucha."
     };
-
-    voiceText.textContent =
-      errors[event.error] || `Error de micrófono: ${event.error}`;
-
+    voiceText.textContent = errors[event.error] || `Error del micrófono: ${event.error}`;
     voiceText.classList.add("error");
-
     resetEscucha();
-
   };
 
   recognition.onend = () => {
-
     resetEscucha();
-
-    if (
-      !huboResultado &&
-      voiceText.textContent === "Te estoy escuchando..."
-    ) {
-      voiceText.textContent = "No te escuché. Intenta nuevamente.";
+    if (!huboResultado && voiceText.textContent.includes("Te estoy escuchando")) {
+      voiceText.textContent = "No detecté ninguna pregunta. Intenta otra vez.";
     }
-
   };
 
   try {
-
     recognition.start();
-
   } catch (error) {
-
-    console.error(error);
+    console.error("No se pudo iniciar el reconocimiento:", error);
     resetEscucha();
-
-    voiceText.textContent = "No se pudo iniciar el micrófono.";
+    voiceText.textContent = "No se pudo iniciar el micrófono. Revisa los permisos o escribe tu pregunta.";
     voiceText.classList.add("error");
-
   }
-
 }
 
-// ==========================================
+function enviarPreguntaEscrita() {
+  const pregunta = questionInput.value.trim();
+  if (!pregunta || isBusy) return;
+  procesarPregunta(pregunta);
+}
+
 // EVENTO DEL BOTÓN
 // ==========================================
 
 micBtn.addEventListener("click", iniciarEscucha);
+sendBtn.addEventListener("click", enviarPreguntaEscrita);
+questionInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") enviarPreguntaEscrita();
+});
 
 </script>
 </body>
