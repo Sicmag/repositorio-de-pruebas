@@ -3,7 +3,7 @@ window.CONFIG = {
   SUPABASE_URL: "https://qoyfgxqsswlzpiriidwy.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWZneHFzc3dsenBpcmlpZHd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzMzUzMTIsImV4cCI6MjEwNjkxMTMxMn0.Ml2Qpfd3ct6du_QdV5CfSFvHCAuIil0xo8r84wEPHiw",
 
-  GEMINI_API_KEY: "AQ.Ab8RN6IxK1KGsvZPNPZSUNsDpG3VBnlCEVYB7mdIEVvkidsuCg",
+  GEMINI_API_KEY: "AQ.Ab8RN6KpIiRuQWjiDGSkrAYiABIV-dLO76dQaR_J_6yAJKk_kw",
   ELEVENLABS_API_KEY: "sk_0e9bd3b999b10008cfdcdf487a396ceff8cbec758cb6fd7a",
 
   MODELO_GEMINI: "gemini-3.5-flash-lite",
